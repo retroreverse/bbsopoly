@@ -1,6 +1,6 @@
 # BBSopoly (`TTIPOL.DLL`)
 
-Unified MajorBBS / Worldgroup source repository (DOS + NT + support utilities).
+Unified MajorBBS / Worldgroup source repository (DOS + NT).
 
 ## Status Summary
 
@@ -10,23 +10,30 @@ Unified MajorBBS / Worldgroup source repository (DOS + NT + support utilities).
 | **DLL / Binary ID(s)** | `TTIPOL.DLL` |
 | **Version(s)** | 1994-09-19 (MBBS 6) |
 | **DOS Platform** | Yes (BC++ 3.1 NE16) |
-| **NT Platform** | No |
-| **DOS Byte-Exact** | Whole-DLL Exact |
-| **NT Byte-Exact** | N/A |
+| **NT Platform** | Yes (BC++ 5.0 PE32, clean port) |
+| **DOS Byte-Exact** | Tier 1 — Whole-DLL Exact (`cmp -s` exit 0) |
+| **NT Byte-Exact** | N/A (new Worldgroup 3.x NT port) |
 | **Humanization** | Full (terse comments) |
-| **Source Unification** | Single-platform clean repository |
+| **Source Unification** | Unified DOS + NT (single `SRC/` with `#ifdef GCWINNT`) |
 | **Support Utilities** | None |
 
 ## Build & Verification
 
 ```bash
-python3 build.py                 # build & verify all targets (DOS, NT, utils)
-python3 build.py --target dos    # DOS only (or BUILD_TARGET=dos)
-python3 build.py --target nt     # NT only  (or BUILD_TARGET=nt)
-python3 build.py --target utils  # support utilities only
+RETRO_WORKSPACE=/path/to/workspace python3 build.py               # build & verify all targets (DOS + NT)
+RETRO_WORKSPACE=/path/to/workspace python3 build.py --target dos  # DOS only (or BUILD_TARGET=dos)
+RETRO_WORKSPACE=/path/to/workspace python3 build.py --target nt   # NT only  (or BUILD_TARGET=nt)
 ```
 
-Original per-target handoff and recovery notes are preserved in `dos/`, `nt/`, `utils/`, or `docs/`.
+For native Windows builds of the NT target, see `nt/BUILD.BAT` (Borland C++ 5.0 + Worldgroup 3.x NT SDK). See `RELEASE_NOTES.md` for the Worldgroup 3.x NT port changelog and drop-in sysop release manifest.
+
+Original per-target handoff and recovery notes are preserved in `HANDOFF.md`.
+
+## Worldgroup 3.x NT Port Notes (`#ifdef GCWINNT`)
+
+- On-disk Btrieve records (`struct player` = 150 bytes, `struct game` = 1500 bytes, `struct highscore` = 100 bytes, `struct move` = 100 bytes, `struct movekey` = 4 bytes) are 1-byte packed (`#pragma option -a1`) with 16-bit `btv_int` fields for full binary compatibility with `TTIPOLGM.DAT`, `TTIPOLHI.DAT`, and `TTIPOLAU.DAT`.
+- Direct `user[i].state` accesses use `usroff(i)->state` on NT for 256-line safety.
+- The NT DLL exports `_init__ttipol` (matching `DLLs: TTIPOL` in `TTIPOL.MDF`), uses `HMCVFILE` for `messages`, and routes legacy Btrieve calls through NULL-safe DFA wrappers in `nt/wg3_compat.c`.
 
 ## Preservation & Rights Disclaimer
 

@@ -7,7 +7,11 @@
 #include "ttipol.h"
 #include "bbsopoly.h"
 
+#ifdef GCWINNT
+void EXPORT init__ttipol(void);
+#else
 void EXPORT init__inimon(void);
+#endif
 int game_logon(void);
 int game_input(void);
 int game_injoth(void);
@@ -277,7 +281,11 @@ char *piece_name[PIECES] = {      /* icon files */
      "POLSHIP", "POLWAGON", "POLTHIM", "POLDOG", "POLHORSE"
 };
 
+#ifdef GCWINNT
+HMCVFILE messages; /* Handle for the module's message catalog. */
+#else
 FILE *messages; /* Handle for the module's message catalog. */
+#endif
 BTVFILE *move_file; /* Handle for the move-log Btrieve file. */
 BTVFILE *game_file; /* Handle for the saved-game Btrieve file. */
 BTVFILE *high_file; /* Handle for the high-score Btrieve file. */
@@ -298,7 +306,11 @@ char *house_name; /* Configured display name for a house. */
 char *hotel_name; /* Configured display name for a hotel. */
 
 /* Register the BBS module and open the message, game, score, and move files. */
+#ifdef GCWINNT
+void EXPORT init__ttipol(void)
+#else
 void EXPORT init__inimon(void)
+#endif
 {
      stzcpy(game_module.descrp, gmdnam("TTIPOL.MDF"), MNMSIZ);
      module_number = register_module(&game_module);
@@ -736,7 +748,7 @@ void list_others(void)
 /* Test whether the supplied channel is currently in BBSopoly. */
 int in_module(int unum)
 {
-     if (user[unum].state == module_number) {
+     if (user_state(unum) == module_number) {
           return 1;
      }
      return 0;
@@ -4837,7 +4849,7 @@ void update_piece(int num)         /* the icon is drawn with XOR               *
 
      draw_piece(num);
      for (i = 0 ; i < nterms ; i++) {
-          if (user[i].state == module_number && othses(i)->rip == 1 && othses(i)->game == game.number) {
+          if (user_state(i) == module_number && othses(i)->rip == 1 && othses(i)->game == game.number) {
                outmlt(i);
           }
      }
@@ -5075,7 +5087,7 @@ void send_rip(int number)
      int i;
 
      for (i = 0 ; i < nterms ; i++) {
-          if (user[i].state == module_number && othses(i)->game == number && othses(i)->rip == 1) {
+          if (user_state(i) == module_number && othses(i)->game == number && othses(i)->rip == 1) {
                outmlt(i);
           }
      }
@@ -5091,7 +5103,7 @@ void update_names(void)
           game.player[4].name, game.player[5].name, game.player[6].name, game.player[7].name);
      prfmlt(PROPBUT);
      for (i = 0 ; i < nterms ; i++) {
-          if (user[i].state == module_number && othses(i)->game == ses->game && othses(i)->rip == 1) {
+          if (user_state(i) == module_number && othses(i)->game == ses->game && othses(i)->rip == 1) {
                outmlt(i);
           }
      }

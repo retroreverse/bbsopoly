@@ -124,44 +124,56 @@ struct chance {                    /* a Chance card; some texts are made at    *
      int hotel_amount; /* Payment per hotel for a repair card. */
 };
 
+#ifdef GCWINNT
+typedef short btv_int;
+#define user_state(u)    (usroff(u)->state)
+#else
+typedef int btv_int;
+#define user_state(u)    (user[u].state)
+#endif
+
+#ifdef GCWINNT
+#pragma option -a1
+#endif
+
 struct player { /* Persistent roster and property holdings. */
      char name[NAME_SIZE]; /* User ID saved with the record. */
-     int place; /* Current board position. */
-     int money; /* Cash on hand. */
-     int owes; /* Outstanding payment. */
-     int owes_to; /* Creditor slot, THE_BANK, or EVERYONE. */
+     btv_int place; /* Current board position. */
+     btv_int money; /* Cash on hand. */
+     btv_int owes; /* Outstanding payment. */
+     btv_int owes_to; /* Creditor slot, THE_BANK, or EVERYONE. */
      char props[MAX_PROPS];        /*   spaces owned, 0 ends the list          */
-     int houses; /* Number of houses currently held. */
-     int hotels; /* Number of hotels currently held or available. */
-     int in_jail; /* Whether the player is serving a jail term. */
-     int jail_turns; /* Turns spent in the current jail term. */
-     int jail_cards; /* Number of jail release cards held. */
-     int bid; /* Amount offered in the current auction. */
-     int has_bid; /* Whether the player's bid is active. */
-     int just_bought; /* Tracks a property purchase during this turn. */
-     int piece;                    /*   playing piece, or -1                   */
+     btv_int houses; /* Number of houses currently held. */
+     btv_int hotels; /* Number of hotels currently held or available. */
+     btv_int in_jail; /* Whether the player is serving a jail term. */
+     btv_int jail_turns; /* Turns spent in the current jail term. */
+     btv_int jail_cards; /* Number of jail release cards held. */
+     btv_int bid; /* Amount offered in the current auction. */
+     btv_int has_bid; /* Whether the player's bid is active. */
+     btv_int just_bought; /* Tracks a property purchase during this turn. */
+     btv_int piece;                /*   playing piece, or -1                   */
      char spare[66]; /* Reserved record storage. */
 };
 
 struct game {                      /* TTIPOLGM.DAT                             */
-     int number; /* Record number within the file or game. */
+     btv_int number; /* Record number within the file or game. */
      char turn[NAME_SIZE];         /*   whose turn it is                       */
      char lines[SPACES];           /*   houses, HOTEL or MORTGAGED             */
-     int houses;                   /*   left in the bank                       */
-     int hotels; /* Number of hotels currently held or available. */
+     btv_int houses;               /*   left in the bank                       */
+     btv_int hotels; /* Number of hotels currently held or available. */
      struct player player[PLAYERS]; /* Persistent roster and property holdings. */
-     int current;                  /*   whose turn it is, as a number          */
-     int players; /* Number of players in the roster. */
-     int started; /* Whether the game has left its lobby. */
-     int moves;                    /*   number of the last move                */
-     int die1; /* Value of the first die. */
-     int die2; /* Value of the second die. */
-     int may_buy; /* Whether a purchase is available after landing. */
-     int doubles;                  /*   doubles rolled in a row                */
+     btv_int current;              /*   whose turn it is, as a number          */
+     btv_int players; /* Number of players in the roster. */
+     btv_int started; /* Whether the game has left its lobby. */
+     btv_int moves;                /*   number of the last move                */
+     btv_int die1; /* Value of the first die. */
+     btv_int die2; /* Value of the second die. */
+     btv_int may_buy; /* Whether a purchase is available after landing. */
+     btv_int doubles;              /*   doubles rolled in a row                */
      char chance[CARDS];           /*   the two decks, next card first         */
      char chest[CARDS]; /* Shuffled Community Chest deck, next card first. */
      char auction[MAX_PROPS];      /*   spaces to be auctioned, 0 ends the list */
-     int over; /* Whether the game has finished. */
+     btv_int over; /* Whether the game has finished. */
      char last_date[10]; /* Date of the game's most recent activity. */
      char spare[136]; /* Reserved record storage. */
 };
@@ -175,16 +187,25 @@ struct highscore {                 /* TTIPOLHI.DAT                             *
 };
 
 struct move {                      /* TTIPOLAU.DAT                             */
-     int game; /* Game number used to associate log entries. */
-     int number; /* Record number within the file or game. */
+     btv_int game; /* Game number used to associate log entries. */
+     btv_int number; /* Record number within the file or game. */
      char text[40]; /* Text displayed for the card or board panel. */
      char spare[56]; /* Reserved record storage. */
 };
 
 struct movekey {                   /* key 0 of TTIPOLAU.DAT                    */
-     int game; /* Game number used to associate log entries. */
-     int number; /* Record number within the file or game. */
+     btv_int game; /* Game number used to associate log entries. */
+     btv_int number; /* Record number within the file or game. */
 };
+
+#ifdef GCWINNT
+#pragma option -a.
+typedef char _ttipol_chk_player[sizeof(struct player) == 150 ? 1 : -1];
+typedef char _ttipol_chk_game[sizeof(struct game) == GAME_SIZE ? 1 : -1];
+typedef char _ttipol_chk_high[sizeof(struct highscore) == HIGH_SIZE ? 1 : -1];
+typedef char _ttipol_chk_move[sizeof(struct move) == MOVE_SIZE ? 1 : -1];
+typedef char _ttipol_chk_mkey[sizeof(struct movekey) == 4 ? 1 : -1];
+#endif
 
 struct session {                   /* a user's volatile data                   */
      int game;                     /*   number of the game, 0 if none          */

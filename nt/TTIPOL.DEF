@@ -1,0 +1,3 @@
+LIBRARY TTIPOL
+EXPORTS
+    _init__ttipol @1
