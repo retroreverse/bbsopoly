@@ -95,95 +95,95 @@
 
 struct space {                     /* a space of the board                     */
      char name[26];                /*   empty: taken from the options          */
-     int type;
-     int price;
-     int mortgage;
+     int type; /* Landing rule associated with this space. */
+     int price; /* Initial purchase price. */
+     int mortgage; /* Cash the bank pays on mortgage. */
      int rent;                     /*   without houses                         */
      int house_rent[5];            /*   with 1 to 4 houses, and with a hotel   */
      int left;                     /*   where RIP draws the houses             */
-     int top;
-     int right;
-     int bottom;
-     int house_cost;
+     int top; /* Upper edge of the RIP building area. */
+     int right; /* Right edge of the RIP building area. */
+     int bottom; /* Lower edge of the RIP building area. */
+     int house_cost; /* Price of one improvement. */
      int bright;                   /*   ANSI attributes of the name            */
-     int color;
-     char rip_color[3];
+     int color; /* ANSI color of the space's name. */
+     char rip_color[3]; /* RIP palette value for the space. */
 };
 
 struct card {                      /* a Community Chest card                   */
-     char *text;
-     int action;
+     char *text; /* Text displayed for the card or board panel. */
+     int action; /* Rule to apply when the card is drawn. */
      int amount;                   /*   dollars, or dollars for each house     */
      int hotel_amount;             /*   dollars for each hotel                 */
 };
 
 struct chance {                    /* a Chance card; some texts are made at    */
      char text[200];               /*   start-up from the names in the options */
-     int action;
+     int action; /* Rule to apply when the card is drawn. */
      int amount;                   /*   dollars, or the space to go to         */
-     int hotel_amount;
+     int hotel_amount; /* Payment per hotel for a repair card. */
 };
 
-struct player {
-     char name[NAME_SIZE];
-     int place;
-     int money;
-     int owes;
-     int owes_to;
+struct player { /* Persistent roster and property holdings. */
+     char name[NAME_SIZE]; /* User ID saved with the record. */
+     int place; /* Current board position. */
+     int money; /* Cash on hand. */
+     int owes; /* Outstanding payment. */
+     int owes_to; /* Creditor slot, THE_BANK, or EVERYONE. */
      char props[MAX_PROPS];        /*   spaces owned, 0 ends the list          */
-     int houses;
-     int hotels;
-     int in_jail;
-     int jail_turns;
-     int jail_cards;
-     int bid;
-     int has_bid;
-     int just_bought;
+     int houses; /* Number of houses currently held. */
+     int hotels; /* Number of hotels currently held or available. */
+     int in_jail; /* Whether the player is serving a jail term. */
+     int jail_turns; /* Turns spent in the current jail term. */
+     int jail_cards; /* Number of jail release cards held. */
+     int bid; /* Amount offered in the current auction. */
+     int has_bid; /* Whether the player's bid is active. */
+     int just_bought; /* Tracks a property purchase during this turn. */
      int piece;                    /*   playing piece, or -1                   */
-     char spare[66];
+     char spare[66]; /* Reserved record storage. */
 };
 
 struct game {                      /* TTIPOLGM.DAT                             */
-     int number;
+     int number; /* Record number within the file or game. */
      char turn[NAME_SIZE];         /*   whose turn it is                       */
      char lines[SPACES];           /*   houses, HOTEL or MORTGAGED             */
      int houses;                   /*   left in the bank                       */
-     int hotels;
-     struct player player[PLAYERS];
+     int hotels; /* Number of hotels currently held or available. */
+     struct player player[PLAYERS]; /* Persistent roster and property holdings. */
      int current;                  /*   whose turn it is, as a number          */
-     int players;
-     int started;
+     int players; /* Number of players in the roster. */
+     int started; /* Whether the game has left its lobby. */
      int moves;                    /*   number of the last move                */
-     int die1;
-     int die2;
-     int may_buy;
+     int die1; /* Value of the first die. */
+     int die2; /* Value of the second die. */
+     int may_buy; /* Whether a purchase is available after landing. */
      int doubles;                  /*   doubles rolled in a row                */
      char chance[CARDS];           /*   the two decks, next card first         */
-     char chest[CARDS];
+     char chest[CARDS]; /* Shuffled Community Chest deck, next card first. */
      char auction[MAX_PROPS];      /*   spaces to be auctioned, 0 ends the list */
-     int over;
-     char last_date[10];
-     char spare[136];
+     int over; /* Whether the game has finished. */
+     char last_date[10]; /* Date of the game's most recent activity. */
+     char spare[136]; /* Reserved record storage. */
 };
 
 struct highscore {                 /* TTIPOLHI.DAT                             */
-     char name[NAME_SIZE];
+     char name[NAME_SIZE]; /* User ID saved with the record. */
      long average;                 /*   games won in every thousand            */
-     long games;
-     long won;
-     char spare[58];
+     long games; /* Number of games counted in the ranking. */
+     long won; /* Number of those games won. */
+     char spare[58]; /* Reserved record storage. */
 };
 
 struct move {                      /* TTIPOLAU.DAT                             */
-     int game;
-     int number;
-     char text[40];
-     char spare[56];
+     int game; /* Game number used to associate log entries. */
+     int number; /* Record number within the file or game. */
+     char text[40]; /* Text displayed for the card or board panel. */
+     char spare[56]; /* Reserved record storage. */
 };
 
 struct movekey {                   /* key 0 of TTIPOLAU.DAT                    */
-     int game;
-     int number;
+     int game; /* Game number used to associate log entries. */
+     int number; /* Record number within the file or game. */
 };
 
 struct session {                   /* a user's volatile data                   */
@@ -193,14 +193,14 @@ struct session {                   /* a user's volatile data                   *
      int first_move;               /*   for SHOW_MOVES                         */
      int top_on;                   /*   show the side of the board             */
      int side;                     /*   which side it is now, 1 to 4           */
-     char text[TEXT_LINES][TEXT_WIDTH];
+     char text[TEXT_LINES][TEXT_WIDTH]; /* Text displayed for the card or board panel. */
      int give[TRADE_ITEMS];        /*   the trade this user offers             */
-     int want[TRADE_ITEMS];
-     int give_count;
-     int want_count;
-     int trade_with;
+     int want[TRADE_ITEMS]; /* Properties requested in the current trade offer. */
+     int give_count; /* Number of items offered. */
+     int want_count; /* Number of items requested. */
+     int trade_with; /* Player associated with the pending trade offer. */
      int rip;                      /*   user has RIP graphics                  */
-     int rip_screen;
+     int rip_screen; /* Current RIP graphics screen. */
      int rip_command;              /*   RIPMORT...: what a click will do       */
      int saved_game;               /*   the game, while in the help screens    */
 };

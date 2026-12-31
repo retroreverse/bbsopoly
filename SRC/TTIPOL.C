@@ -128,7 +128,7 @@ void show_chance(int card);
 void show_rip_unsold(void);
 void show_rip_moves(void);
 
-struct space board[SPACES] = {
+struct space board[SPACES] = { /* Board rules and rendering data indexed by space. */
      {"Go", IS_RESTING, 0, 0, 0, {0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 1, 31, "00"},
      {"", IS_GROUP, 60, 30, 2, {10, 30, 90, 160, 250}, 338, 252, 372, 258, 50, 0, 34, "01"},
      {"Community Chest", IS_COMMUNITY, 0, 0, 0, {0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 1, 33, "00"},
@@ -171,7 +171,7 @@ struct space board[SPACES] = {
      {"", IS_GROUP, 400, 200, 50, {200, 600, 1400, 1700, 2000}, 374, 228, 382, 250, 200, 1, 34, "09"}
 };
 
-struct card chest_card[CARDS] = {
+struct card chest_card[CARDS] = { /* Message and action data for the Community Chest deck. */
      {"Grand Opera Opening!  COLLECT $50 FROM EACH PLAYER.",
       COLLECT_ALL, 50, 0},
      {"You inherit $100.",
@@ -207,7 +207,7 @@ struct card chest_card[CARDS] = {
       PAY_BANK, 50, 0}
 };
 
-struct chance chance_card[CARDS] = {
+struct chance chance_card[CARDS] = { /* Message and action data for the Chance deck. */
      {"Advance token to the nearest Railroad and pay owner Twice the Rental "
       "to which he is otherwise entitled.  If Railroad is unowned, you may "
       "buy it from the bank.",
@@ -250,7 +250,7 @@ struct chance chance_card[CARDS] = {
       COLLECT, 50, 0}
 };
 
-struct module game_module = {
+struct module game_module = { /* BBS lifecycle and input callbacks. */
      "",                           /* the name comes from TTIPOL.MDF           */
      game_logon,
      game_input,
@@ -263,7 +263,7 @@ struct module game_module = {
      game_shutdown
 };
 
-char *command_name[COMMANDS] = {
+char *command_name[COMMANDS] = { /* Help keywords in catalog order. */
      "BANKRUPT", "BID", "BOUGHT", "BUILD", "CARD",
      "HIGH", "JOIN", "LIST", "LIST ALL", "MONEY",
      "MORTGAGE", "MOVES", "NEXT", "NUM", "OPEN",
@@ -277,26 +277,27 @@ char *piece_name[PIECES] = {      /* icon files */
      "POLSHIP", "POLWAGON", "POLTHIM", "POLDOG", "POLHORSE"
 };
 
-FILE *messages;
-BTVFILE *move_file;
-BTVFILE *game_file;
-BTVFILE *high_file;
+FILE *messages; /* Handle for the module's message catalog. */
+BTVFILE *move_file; /* Handle for the move-log Btrieve file. */
+BTVFILE *game_file; /* Handle for the saved-game Btrieve file. */
+BTVFILE *high_file; /* Handle for the high-score Btrieve file. */
 struct game game;                  /* the game that is loaded                  */
-struct highscore high;
-struct move move;
+struct highscore high; /* Score record used for updates and ranking. */
+struct move move; /* Move record used for logging and display. */
 int min_games;                     /* games needed to be in the high scores    */
 int start_days;                    /* days a game may wait for its start       */
 int idle_days;                     /* days a game may stand still              */
-int logon_alert;
-int module_number;
+int logon_alert; /* Whether logon notices are enabled. */
+int module_number; /* Host state assigned to BBSopoly. */
 int word_size;                     /* bytes in the word first_word() found     */
 int double_rent;                   /* sent here by a card: twice the rent      */
-char activation_code[15];
+char activation_code[15]; /* Registration setting read from the catalog. */
 char number_text[3];               /* result of rip_number()                   */
 char corner_text[4];               /* never filled                             */
-char *house_name;
-char *hotel_name;
+char *house_name; /* Configured display name for a house. */
+char *hotel_name; /* Configured display name for a hotel. */
 
+/* Register the BBS module and open the message, game, score, and move files. */
 void EXPORT init__inimon(void)
 {
      stzcpy(game_module.descrp, gmdnam("TTIPOL.MDF"), MNMSIZ);
@@ -309,6 +310,7 @@ void EXPORT init__inimon(void)
      read_options();
 }
 
+/* Notify the user about pending BBSopoly activity when they log on. */
 int game_logon(void)
 {
      if (logon_alert) {
@@ -331,6 +333,7 @@ int game_logon(void)
      return 0;
 }
 
+/* Dispatch terminal input according to the current board screen and command. */
 int game_input(void)
 {
      setmbk(messages);
@@ -613,6 +616,7 @@ int game_input(void)
      return 1;
 }
 
+/* Handle carrier loss for a user who was in BBSopoly. */
 void game_hangup(void)
 {
      if (usrptr->state == module_number) {
@@ -623,10 +627,12 @@ void game_hangup(void)
 }
 
 #pragma argsused
+/* Keep recorded games and scores when the host deletes an account. */
 void game_delete(char *userid)     /* games and scores of a deleted user stay  */
 {
 }
 
+/* Close the message catalog and Btrieve files. */
 void game_shutdown(void)
 {
      clsbtv(game_file);
@@ -635,9 +641,10 @@ void game_shutdown(void)
      clsmsg(messages);
 }
 
+/* Read the catalog options and apply configured property names. */
 void read_options(void)
 {
-     int i, unnamed;
+     int i, unnamed; /* Board index and count of names supplied by catalog options. */
 
      dclvda(sizeof(struct session));
      double_rent = 0;
@@ -665,6 +672,7 @@ void read_options(void)
      sprintf(chest_card[5].text, "You are assesed for repairs.  $40 PER %s  $115 PER %s.", house_name, hotel_name);
 }
 
+/* Initialize this user's BBSopoly session and display the entry screen. */
 void enter_module(void)
 {
      setmem(ses->text, sizeof(ses->text), 0);
@@ -699,6 +707,7 @@ void enter_module(void)
      list_others();
 }
 
+/* List the other online users in BBSopoly. */
 void list_others(void)
 {
      int i, count;
@@ -724,6 +733,7 @@ void list_others(void)
      }
 }
 
+/* Test whether the supplied channel is currently in BBSopoly. */
 int in_module(int unum)
 {
      if (user[unum].state == module_number) {
@@ -732,6 +742,7 @@ int in_module(int unum)
      return 0;
 }
 
+/* Add a message to the session's rolling board text window. */
 void add_text(int unum, char *text)
 {
      int i;
@@ -794,6 +805,7 @@ void add_text(int unum, char *text)
      show_text(unum);
 }
 
+/* Find the length of the leading word in a line. */
 int first_word(char *text)         /* its size on the screen; word_size: bytes */
 {
      int i;
@@ -810,6 +822,7 @@ int first_word(char *text)         /* its size on the screen; word_size: bytes *
      return strlen(word);
 }
 
+/* Redraw the recent messages at the foot of the terminal board. */
 void show_text(int unum)
 {
      int i;
@@ -828,6 +841,7 @@ void show_text(int unum)
      prf(vdatmp);
 }
 
+/* Render the named board space in the card area. */
 void draw_card(int unum, int place, int x, int y)
 {
      prfmsg(RIPBOX1, rip_number(x), rip_number(y), rip_number(x+180), rip_number(y+144));
@@ -1016,6 +1030,7 @@ void draw_card(int unum, int place, int x, int y)
      show_side();
 }
 
+/* Route the print buffer to the audience designated by a TO_* selector. */
 void send_to(int who)
 {
      int i, told;
@@ -1140,6 +1155,7 @@ void send_to(int who)
      }
 }
 
+/* Create a new game record and enter its first player. */
 void start_game(void)
 {
      int i, number;
@@ -1172,6 +1188,7 @@ void start_game(void)
      choose_piece();
 }
 
+/* Find an unused persistent game number. */
 int free_number(void)
 {
      int number;
@@ -1184,6 +1201,7 @@ int free_number(void)
      return number;
 }
 
+/* Load the selected game and set up its board display. */
 void enter_game(int number)
 {
      if (ses->game == number) {
@@ -1231,6 +1249,7 @@ void enter_game(int number)
      }
 }
 
+/* Fetch a game record by its number. */
 int load_game(int number)
 {
      setbtv(game_file);
@@ -1242,6 +1261,7 @@ int load_game(int number)
      return 0;
 }
 
+/* Clear the terminal board for the supplied session. */
 void clear_board(int unum)
 {
      int i;
@@ -1254,6 +1274,7 @@ void clear_board(int unum)
      clrprf();
 }
 
+/* Erase the middle window on the supplied user's board. */
 void clear_window(int unum)
 {
      int i;
@@ -1266,6 +1287,7 @@ void clear_window(int unum)
      clrprf();
 }
 
+/* Display the selected panel in the middle of the board. */
 void show_window(int window)
 {
      int i, count, place;
@@ -1390,6 +1412,7 @@ void show_window(int window)
      show_status(usrnum);
 }
 
+/* Test whether a user ID appears in the loaded game's roster. */
 int is_player(char *name)
 {
      int i;
@@ -1404,6 +1427,7 @@ int is_player(char *name)
      return 0;
 }
 
+/* Find a user ID's slot in the loaded game. */
 int player_number(char *name)
 {
      int i;
@@ -1416,6 +1440,7 @@ int player_number(char *name)
      return -1;
 }
 
+/* Render turn and player status for the supplied channel. */
 void show_status(int unum)
 {
      int i;
@@ -1457,6 +1482,7 @@ void show_status(int unum)
      clrmlt();
 }
 
+/* Resolve a dice roll, including jail and consecutive doubles. */
 void roll_dice(void)
 {
      int die1, die2, card, place, num;
@@ -1605,6 +1631,7 @@ void roll_dice(void)
      save_game(ses->game);
 }
 
+/* Move the current player around the board, paying for passing Go. */
 void advance(int count)
 {
      game.player[game.current].place += count;
@@ -1622,6 +1649,7 @@ void advance(int count)
      }
 }
 
+/* Test whether the current player has an outstanding payment. */
 int is_debt(void)
 {
      int i;
@@ -1634,6 +1662,7 @@ int is_debt(void)
      return 0;
 }
 
+/* Choose the next eligible player and advance the turn. */
 int next_turn(int last)
 {
      int i;
@@ -1702,6 +1731,7 @@ int next_turn(int last)
      return last;
 }
 
+/* Test whether the selected space has an owner. */
 int is_sold(int place)
 {
      int i, j;
@@ -1718,6 +1748,7 @@ int is_sold(int place)
      return 0;
 }
 
+/* Look up the owner of a board space. */
 int owner_of(int place)
 {
      int i, j;
@@ -1734,6 +1765,7 @@ int owner_of(int place)
      return -1;
 }
 
+/* Add the space to a player's property holdings. */
 void give_place(int num, int place)     /* and keep the list in order          */
 {
      int i, other;
@@ -1756,6 +1788,7 @@ void give_place(int num, int place)     /* and keep the list in order          *
      }
 }
 
+/* Write the loaded game back under the specified number. */
 void save_game(int number)
 {
      setbtv(game_file);
@@ -1770,6 +1803,7 @@ void save_game(int number)
      }
 }
 
+/* Charge the asking price and transfer the offered property to the buyer. */
 void buy_place(void)
 {
      int place;
@@ -1792,6 +1826,7 @@ void buy_place(void)
      save_game(ses->game);
 }
 
+/* Settle the current player's outstanding obligation if funds allow. */
 void pay_debt(void)
 {
      int i, num, paid;
@@ -1876,6 +1911,7 @@ void pay_debt(void)
      }
 }
 
+/* Handle a request to take a seat in an existing game. */
 void join_game(void)
 {
      if (ses->game == 0) {
@@ -1911,6 +1947,7 @@ void join_game(void)
      choose_piece();
 }
 
+/* Refresh an affected board window for players viewing it. */
 void update_window(int window, int num) /* of all who have it on their screen  */
 {
      int unum, i, count, place;
@@ -2012,6 +2049,7 @@ void update_window(int window, int num) /* of all who have it on their screen  *
      }
 }
 
+/* Write a move to the log under the current game's number. */
 void log_move(char *text)
 {
      game.moves++;
@@ -2027,6 +2065,7 @@ void log_move(char *text)
      update_window(SHOW_MOVES, 0);
 }
 
+/* Display statistics for the loaded game. */
 void show_stats(void)
 {
      int window;
@@ -2051,6 +2090,7 @@ void show_stats(void)
      prfmsg(SCREEN, window+1);
 }
 
+/* List the properties held by the selected player. */
 void show_property(void)
 {
      int num;
@@ -2080,6 +2120,7 @@ void show_property(void)
      prfmsg(PROPS, game.player[ses->shown_player].name);
 }
 
+/* List the board's remaining unowned properties. */
 void show_unsold(void)
 {
      if (ses->game == 0) {
@@ -2097,6 +2138,7 @@ void show_unsold(void)
      prfmsg(PRNBOT);
 }
 
+/* Display a page of the current game's move log. */
 void show_moves(void)
 {
      int first;
@@ -2131,6 +2173,7 @@ void show_moves(void)
      }
 }
 
+/* Calculate rent from ownership, improvements, and any card adjustment. */
 int rent_of(int place)
 {
      if (board[place].type == IS_GROUP) {
@@ -2157,6 +2200,7 @@ int rent_of(int place)
      return 0;
 }
 
+/* Check color-group ownership or count the owner's other railroads. */
 int whole_group(int place)         /* railroads: the owner's others, 0 to 3    */
 {
      int num, count;
@@ -2245,6 +2289,7 @@ int whole_group(int place)         /* railroads: the owner's others, 0 to 3    *
      return 0;
 }
 
+/* Test whether the player owns the given space. */
 int has_place(int num, int place)
 {
      int i;
@@ -2257,6 +2302,7 @@ int has_place(int num, int place)
      return 0;
 }
 
+/* Apply the rule for the kind of space the player reached. */
 void land_on(int place)
 {
      if (!is_sold(place)) {
@@ -2290,6 +2336,7 @@ void land_on(int place)
      }
 }
 
+/* Show a Community Chest card or apply its effect. */
 void use_chest(int card, int action)
 {
      int i;
@@ -2356,6 +2403,7 @@ void use_chest(int card, int action)
      }
 }
 
+/* Show a Chance card or apply its effect. */
 void use_chance(int card, int action)
 {
      int i, other, place;
@@ -2474,6 +2522,7 @@ void use_chance(int card, int action)
      }
 }
 
+/* Apply a payment or record the debt when payment cannot be made. */
 void charge(int num, int owes_to, int amount)
 {
      game.player[num].owes_to = owes_to;
@@ -2525,6 +2574,7 @@ void charge(int num, int owes_to, int amount)
      }
 }
 
+/* Refresh the status display for players in the loaded game. */
 void update_status(void)
 {
      int i;
@@ -2536,6 +2586,7 @@ void update_status(void)
      }
 }
 
+/* Calculate a player's total worth from cash and holdings. */
 int worth_of(int num)
 {
      int i, worth;
@@ -2553,6 +2604,7 @@ int worth_of(int num)
      return worth;
 }
 
+/* Render the selected side of the board. */
 void show_side(void)               /* the side of the board the player is on   */
 {
      int side;
@@ -2593,6 +2645,7 @@ void show_side(void)               /* the side of the board the player is on   *
      }
 }
 
+/* Select the board side appropriate to the current position. */
 void set_top(void)
 {
      if (sameas(margv[1], "ON")) {
@@ -2611,6 +2664,7 @@ void set_top(void)
      }
 }
 
+/* Mortgage an eligible property and credit its mortgage value. */
 void mortgage_place(void)
 {
      int place, num;
@@ -2658,6 +2712,7 @@ void mortgage_place(void)
      send_to(TO_USER);
 }
 
+/* Match a typed property name to a board space. */
 int find_place(char *name)
 {
      int i;
@@ -2670,6 +2725,7 @@ int find_place(char *name)
      return 0;
 }
 
+/* Show the deed for a selected space. */
 void show_card(void)
 {
      int place;
@@ -2682,6 +2738,7 @@ void show_card(void)
      draw_card(usrnum, place, 427, 140);
 }
 
+/* Collect the redemption cost and restore the property's rent. */
 void unmortgage_place(void)
 {
      int place, num, cost;
@@ -2720,6 +2777,7 @@ void unmortgage_place(void)
      save_game(ses->game);
 }
 
+/* Shuffle the game's Chance deck. */
 void shuffle_chance(void)
 {
      int i, j, is_new;
@@ -2738,6 +2796,7 @@ void shuffle_chance(void)
      }
 }
 
+/* Shuffle the game's Community Chest deck. */
 void shuffle_chest(void)
 {
      int i, j, is_new;
@@ -2756,6 +2815,7 @@ void shuffle_chest(void)
      }
 }
 
+/* Move the specified player to jail and initialize the jail state. */
 void go_to_jail(int num)
 {
      log_move(spr("%.25s goes to jail.", usaptr->userid));
@@ -2770,6 +2830,7 @@ void go_to_jail(int num)
      draw_card(usrnum, game.player[num].place, 427, 140);
 }
 
+/* Release the current player from jail using a held card. */
 void use_jail_card(void)
 {
      int num;
@@ -2801,6 +2862,7 @@ void use_jail_card(void)
      prfmsg(NOWOUT);
 }
 
+/* Put a used jail release card back in circulation. */
 void return_jail_card(void)
 {
      int i;
@@ -2821,6 +2883,7 @@ void return_jail_card(void)
      }
 }
 
+/* Handle the current player's request to pay for release from jail. */
 void pay_out(void)
 {
      int num;
@@ -2847,6 +2910,7 @@ void pay_out(void)
      prfmsg(NOWOUT);
 }
 
+/* Buy an improvement after checking ownership, building rules, and supply. */
 void build_line(void)
 {
      int place, num;
@@ -2953,6 +3017,7 @@ void build_line(void)
      save_game(ses->game);
 }
 
+/* Check for mortgages across the target property's group. */
 int none_mortgaged(int place)
 {
      switch (place) {
@@ -3056,6 +3121,7 @@ int none_mortgaged(int place)
      return 0;
 }
 
+/* Update the display of improvements available from the bank. */
 void update_supply(void)           /* houses and hotels left                   */
 {
      int i;
@@ -3069,6 +3135,7 @@ void update_supply(void)           /* houses and hotels left                   *
      }
 }
 
+/* Check whether building on this property keeps the group balanced. */
 int is_even(int place)             /* houses may differ by one within a group  */
 {
      int most, least;
@@ -3245,6 +3312,7 @@ int is_even(int place)             /* houses may differ by one within a group  *
      return 1;
 }
 
+/* Sell an improvement back to the bank and update the board. */
 void sell_line(void)
 {
      int place, num;
@@ -3310,6 +3378,7 @@ void sell_line(void)
      save_game(ses->game);
 }
 
+/* Sell the improvements across the selected color group. */
 void sell_group(void)
 {
      int place, num, count;
@@ -3350,6 +3419,7 @@ void sell_group(void)
      update_window(SHOW_PROPERTY, num);
 }
 
+/* Check whether the selected group can be cleared for this player. */
 int clear_group(int place, int num)     /* the number of houses, a hotel is 5  */
 {
      int houses, hotels;
@@ -3549,6 +3619,7 @@ int clear_group(int place, int num)     /* the number of houses, a hotel is 5  *
      return hotels*5+houses;
 }
 
+/* Open bidding for the selected property. */
 void start_auction(int place)      /* or put it at the end of the list         */
 {
      int i;
@@ -3574,6 +3645,7 @@ void start_auction(int place)      /* or put it at the end of the list         *
      }
 }
 
+/* Validate and record a player's bid in the current auction. */
 void make_bid(void)
 {
      int num, bid;
@@ -3608,6 +3680,7 @@ void make_bid(void)
      save_game(ses->game);
 }
 
+/* Close bidding and settle the auction's result. */
 void end_auction(void)             /* if everybody has made a bid              */
 {
      int i, winner;
@@ -3647,6 +3720,7 @@ void end_auction(void)             /* if everybody has made a bid              *
      update_status();
 }
 
+/* Find the player with the highest valid bid. */
 int best_bidder(void)              /* -1: two are equal                        */
 {
      int i, best, winner;
@@ -3665,6 +3739,7 @@ int best_bidder(void)              /* -1: two are equal                        *
      return winner;
 }
 
+/* Display the roster's cash balances. */
 void show_money(void)
 {
      int num;
@@ -3682,6 +3757,7 @@ void show_money(void)
      prfmsg(YOUHAVD, game.player[num].money);
 }
 
+/* Process a resignation and deal with the departing player's assets. */
 void resign(void)
 {
      int i, num, interest;
@@ -3768,6 +3844,7 @@ void resign(void)
      }
 }
 
+/* Choose and display the help page for a command. */
 void show_help(void)
 {
      if (margc == 1 && ses->rip == 0) {
@@ -3879,6 +3956,7 @@ void show_help(void)
      }
 }
 
+/* Update the user's high-score totals for a completed game. */
 void add_score(char *name, int lost)
 {
      setbtv(high_file);
@@ -3900,6 +3978,7 @@ void add_score(char *name, int lost)
      rstbtv();
 }
 
+/* Read and display the top entries from the score file. */
 void show_high_scores(void)
 {
      int count;
@@ -3938,6 +4017,7 @@ void show_high_scores(void)
      prfmsg(HIGHDS);
 }
 
+/* Display the details for a selected board space. */
 void show_place(void)
 {
      int num;
@@ -3955,6 +4035,7 @@ void show_place(void)
      prfmsg(ONPLACE, board[game.player[num].place].name);
 }
 
+/* Show a summary of the current game's players and status. */
 void scan_game(void)
 {
      int i, count;
@@ -3975,6 +4056,7 @@ void scan_game(void)
      }
 }
 
+/* Show summaries of all games. */
 void scan_all(void)
 {
      int i, count;
@@ -3995,6 +4077,7 @@ void scan_all(void)
      }
 }
 
+/* List saved games in which the caller has a seat. */
 void list_own_games(void)
 {
      int number, last, found;
@@ -4023,6 +4106,7 @@ void list_own_games(void)
      }
 }
 
+/* List games that are accepting additional players. */
 void list_open_games(void)
 {
      int number, last, found;
@@ -4051,6 +4135,7 @@ void list_open_games(void)
      }
 }
 
+/* List the saved games in the game file. */
 void list_all_games(void)
 {
      int number, last;
@@ -4072,6 +4157,7 @@ void list_all_games(void)
      }
 }
 
+/* Switch to the next game available to the caller. */
 void next_game(void)
 {
      int number, last;
@@ -4094,6 +4180,7 @@ void next_game(void)
      prfmsg(NOWAIT);
 }
 
+/* Check whether the caller has a pending move. */
 int must_move(void)
 {
      int num;
@@ -4111,6 +4198,7 @@ int must_move(void)
      return 0;
 }
 
+/* Display a catalog help page and preserve the board state for return. */
 void help_screen(int message)
 {
      if (ses->rip == 0) {
@@ -4126,9 +4214,10 @@ void help_screen(int message)
      ses->window = SHOW_OTHER;
 }
 
+/* Calculate how much cash a player can raise by selling and mortgaging. */
 int can_raise(int num)             /* money, mortgages and half of the houses  */
 {
-     int i, total;
+     int i, total; /* Loop index and cash available after liquidating holdings. */
 
      total = game.player[num].money;
      for (i = 0 ; i < MAX_PROPS ; i++) {
@@ -4140,6 +4229,7 @@ int can_raise(int num)             /* money, mortgages and half of the houses  *
      return total;
 }
 
+/* Build the terms of a trade and send them to the other player. */
 void offer_trade(void)             /* TRADE player places FOR places           */
 {
      int i, place, other, cash, middle, count, num;
@@ -4263,6 +4353,7 @@ void offer_trade(void)             /* TRADE player places FOR places           *
      prfmsg(ACTTRD, game.player[other].name);
 }
 
+/* Locate the separator between the two sides of a trade offer. */
 int find_for(void)
 {
      int i;
@@ -4275,6 +4366,7 @@ int find_for(void)
      return -1;
 }
 
+/* Validate and apply the recorded terms of a trade. */
 void accept_trade(void)
 {
      int i, num, other;
@@ -4342,6 +4434,7 @@ void accept_trade(void)
      prfmsg(TRDCOM);
 }
 
+/* Remove a board space from the player's list of holdings. */
 void take_place(int num, int place)
 {
      int i;
@@ -4356,6 +4449,7 @@ void take_place(int num, int place)
      game.player[num].props[MAX_PROPS-1] = 0;
 }
 
+/* Report the currently selected game number. */
 void show_number(void)
 {
      int place;
@@ -4368,6 +4462,7 @@ void show_number(void)
      prfmsg(PRONUM, board[place].name, place);
 }
 
+/* Check that no property in the group has improvements. */
 int none_built(int place)          /* on the group of this space               */
 {
      switch (place) {
@@ -4471,6 +4566,7 @@ int none_built(int place)          /* on the group of this space               *
      return 1;
 }
 
+/* Handle incoming host text while BBSopoly is active. */
 int game_injoth(void)
 {
      if (othses(othusn)->rip == 1) {
@@ -4484,6 +4580,7 @@ int game_injoth(void)
      return 1;
 }
 
+/* Delete the move records belonging to the loaded game. */
 void delete_moves(void)
 {
      setbtv(move_file);
@@ -4494,6 +4591,7 @@ void delete_moves(void)
      rstbtv();
 }
 
+/* Apply the configured age limits to saved games during cleanup. */
 void game_cleanup(void)
 {
      shocst("BBSopoly", "Cleanup Started");
@@ -4513,6 +4611,7 @@ void game_cleanup(void)
 
 #include "license.h"
 
+/* Encode a numeric argument as a two-character RIP value. */
 char *rip_number(int value)        /* two digits of RIP's base 36              */
 {
      int high_digit, low_digit;
@@ -4525,6 +4624,7 @@ char *rip_number(int value)        /* two digits of RIP's base 36              *
      return spr("%s", number_text);
 }
 
+/* Pad text for centered display in the specified width. */
 char *centered(char *text, int width)
 {
      int i, length;
@@ -4543,6 +4643,7 @@ char *centered(char *text, int width)
      return spr("%s", line);
 }
 
+/* Render the selected player's token on the RIP board. */
 void draw_piece(int num)
 {
      int x, y, place;
@@ -4713,6 +4814,7 @@ void draw_piece(int num)
      }
 }
 
+/* Render all of the game tokens for the supplied channel. */
 void draw_pieces(int unum)
 {
      int i;
@@ -4728,6 +4830,7 @@ void draw_pieces(int unum)
      }
 }
 
+/* Refresh the selected player's RIP token after a status change. */
 void update_piece(int num)         /* the icon is drawn with XOR               */
 {
      int i;
@@ -4741,6 +4844,7 @@ void update_piece(int num)         /* the icon is drawn with XOR               *
      clrmlt();
 }
 
+/* Prompt the new player to select an unused graphical token. */
 void choose_piece(void)
 {
      int i;
@@ -4770,6 +4874,7 @@ void choose_piece(void)
      }
 }
 
+/* Check the game roster for an existing owner of the token. */
 int is_piece_taken(int piece)
 {
      int i;
@@ -4782,6 +4887,7 @@ int is_piece_taken(int piece)
      return 0;
 }
 
+/* Validate and save the chosen player token. */
 void take_piece(void)
 {
      int num, piece;
@@ -4810,6 +4916,7 @@ void take_piece(void)
      update_piece(num);
 }
 
+/* Draw the current improvements at their RIP board positions. */
 void draw_buildings(void)
 {
      int i;
@@ -4826,6 +4933,7 @@ void draw_buildings(void)
      }
 }
 
+/* Draw a hotel at the selected board position. */
 void draw_hotel(int place)
 {
      prfmlt(RIPFILLH, board[place].rip_color, rip_number(board[place].left), rip_number(board[place].top),
@@ -4838,6 +4946,7 @@ void draw_hotel(int place)
      }
 }
 
+/* Draw the supplied number of houses at the selected board position. */
 void draw_houses(int place, int count)
 {
      int i;
@@ -4856,6 +4965,7 @@ void draw_houses(int place, int count)
      }
 }
 
+/* Draw the active player's RIP status display. */
 void show_rip_player(void)
 {
      int num, i, count;
@@ -4883,6 +4993,7 @@ void show_rip_player(void)
      prfmsg(RIPEND);
 }
 
+/* Draw a clickable RIP control for the specified board space. */
 void draw_button(int position, int place)
 {
      int x, y;
@@ -4920,6 +5031,7 @@ void draw_button(int position, int place)
      prfmsg(FILLBOXN, color, rip_number(x+7), rip_number(y+2), text);
 }
 
+/* Interpret a RIP board click according to the current screen mode. */
 void rip_click(void)               /* a space was clicked: do rip_command to it */
 {
      int place;
@@ -4957,6 +5069,7 @@ void rip_click(void)               /* a space was clicked: do rip_command to it 
      }
 }
 
+/* Send the requested RIP graphics entry to the client. */
 void send_rip(int number)
 {
      int i;
@@ -4969,6 +5082,7 @@ void send_rip(int number)
      clrmlt();
 }
 
+/* Refresh the RIP player names on the board. */
 void update_names(void)
 {
      int i;
@@ -4984,6 +5098,7 @@ void update_names(void)
      clrmlt();
 }
 
+/* Display the selected Community Chest card. */
 void show_chest(int card)
 {
      int x, y;
@@ -5018,6 +5133,7 @@ void show_chest(int card)
      clrprf();
 }
 
+/* Display the selected Chance card. */
 void show_chance(int card)
 {
      int x, y;
@@ -5052,6 +5168,7 @@ void show_chance(int card)
      clrprf();
 }
 
+/* Draw the unsold-properties panel in the RIP client. */
 void show_rip_unsold(void)
 {
      int i, count;
@@ -5069,6 +5186,7 @@ void show_rip_unsold(void)
      prfmsg(RIPEND);
 }
 
+/* Draw the move-log panel in the RIP client. */
 void show_rip_moves(void)
 {
      int count;
